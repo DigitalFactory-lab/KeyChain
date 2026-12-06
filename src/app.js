@@ -30,20 +30,20 @@ function download(blob,name){const url=URL.createObjectURL(blob),a=document.crea
 async function exportPDF(type){
  if(!geometry)return;
  const g=geometry,ids={laser:'export-laser',uv:'export-uv',all:'export-all'},name=filename(type==='all'?'complet':type)+'.pdf',button=$(ids[type]);button.disabled=true;
- // PDF complet : aperçu du porte-clés fini, puis les deux fichiers de fabrication, chaque page au format exact de l’objet.
- const pages=type==='all'?['proof','laser','uv']:[type],orientation=g.width>=g.height?'landscape':'portrait';
+ // PDF complet : une seule page pour le laser, contour de découpe et gravure superposés, au format exact de l’objet.
+ const pages=type==='all'?['engrave']:[type],orientation=g.width>=g.height?'landscape':'portrait';
  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;pointer-events:none';
  try{
   document.body.appendChild(host);
   const pdf=new jsPDF({orientation,unit:'mm',format:[g.width,g.height],precision:8,compress:true});
-  pdf.setProperties({title:name,subject:type==='all'?'Page 1 : aperçu · Page 2 : découpe laser · Page 3 : impression UV':'',creator:'Digital Factory — Atelier porte-clés'});
+  pdf.setProperties({title:name,subject:type==='all'?'Découpe laser (trait rouge) et gravure (noir) sur la même page':'',creator:'Digital Factory — Atelier porte-clés'});
   for(const [i,mode] of pages.entries()){
    if(i)pdf.addPage([g.width,g.height],orientation);
    // SVG numeric coordinates are millimetres; use unitless dimensions to avoid CSS px conversion.
    host.innerHTML=svgDocument(g,mode).replace(/width="[^"]+" height="[^"]+"/,`width="${g.width}" height="${g.height}"`);
    await pdf.svg(host.firstElementChild,{x:0,y:0,width:g.width,height:g.height});
   }
-  download(pdf.output('blob'),name);toast(type==='all'?'PDF complet exporté : aperçu, découpe et impression à l’échelle 1:1.':'PDF vectoriel exporté à l’échelle 1:1.');
+  download(pdf.output('blob'),name);toast(type==='all'?'PDF complet exporté : découpe en rouge et gravure en noir, à l’échelle 1:1.':'PDF vectoriel exporté à l’échelle 1:1.');
  }catch(e){toast('Le PDF n’a pas pu être préparé. Réessaie.');console.error(e);}finally{host.remove();button.disabled=!geometry;}
 }
 function crc32(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0;}
