@@ -13,7 +13,7 @@ for(const [fontKey,file] of Object.entries(FONT_FILES)){
   assert(g.fontHeight>=4);
   assert.equal(Clipper.Clipper.PointInPolygon({X:g.hole.x*1000,Y:g.hole.y*1000},g.outer),1);
   if(text==='Digi\nFactory')assert(g.height>single.height);
-  for(const mode of ['laser','uv','result']){const svg=svgDocument(g,mode);assert(!/NaN|Infinity|<text/.test(svg));assert(svg.includes(`viewBox="0 0 ${g.width} ${g.height}"`));}
+  for(const mode of ['laser','uv','result']){const svg=svgDocument(g,mode);assert(!/NaN|Infinity|<text/.test(svg));assert(svg.includes(`viewBox="-2 -2 ${+(g.width+4).toFixed(3)} ${+(g.height+4).toFixed(3)}"`));}
   count++;
  }
 }
