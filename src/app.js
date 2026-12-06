@@ -1,6 +1,6 @@
 import {jsPDF} from 'jspdf';
 import 'svg2pdf.js';
-import {FONTS,FONT_FILES,MOTIFS,MATERIALS,parseFont,buildGeometry,svgDocument,fontPreview} from './geometry.js';
+import {FONTS,FONT_FILES,MOTIFS,MATERIALS,parseFont,buildGeometry,svgDocument,pageSize,fontPreview} from './geometry.js';
 const $=id=>document.getElementById(id);const initial=()=>({text:'DigiFactory',font:'bagelfatone',material:'black',textColor:'#ffffff',lineGap:2,width:80,border:2.5,hole:4,decorations:[{shape:'flame',color:'#ff3a30',size:90,gap:1.5,position:'right'}]});let config=initial(),fonts={},geometry,view='result',timer,toastTimer;
 const palette=['#2f3a48','#5b60a8','#8c4292','#d5ff3f','#000000','#ffffff'];
 function toast(message){$('status').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('status').textContent='',4500);}
@@ -31,17 +31,17 @@ async function exportPDF(type){
  if(!geometry)return;
  const g=geometry,ids={laser:'export-laser',uv:'export-uv',all:'export-all'},name=filename(type==='all'?'complet':type)+'.pdf',button=$(ids[type]);button.disabled=true;
  // PDF complet : une seule page pour le laser, contour de découpe et gravure superposés, au format exact de l’objet.
- const pages=type==='all'?['engrave']:[type],orientation=g.width>=g.height?'landscape':'portrait';
+ const pages=type==='all'?['engrave']:[type],page=pageSize(g,pages[0]),orientation=page.width>=page.height?'landscape':'portrait';
  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;pointer-events:none';
  try{
   document.body.appendChild(host);
-  const pdf=new jsPDF({orientation,unit:'mm',format:[g.width,g.height],precision:8,compress:true});
+  const pdf=new jsPDF({orientation,unit:'mm',format:[page.width,page.height],precision:8,compress:true});
   pdf.setProperties({title:name,subject:type==='all'?'Découpe laser (trait rouge) et gravure (noir) sur la même page':'',creator:'Digital Factory — Atelier porte-clés'});
   for(const [i,mode] of pages.entries()){
-   if(i)pdf.addPage([g.width,g.height],orientation);
+   if(i)pdf.addPage([page.width,page.height],orientation);
    // SVG numeric coordinates are millimetres; use unitless dimensions to avoid CSS px conversion.
-   host.innerHTML=svgDocument(g,mode).replace(/width="[^"]+" height="[^"]+"/,`width="${g.width}" height="${g.height}"`);
-   await pdf.svg(host.firstElementChild,{x:0,y:0,width:g.width,height:g.height});
+   host.innerHTML=svgDocument(g,mode).replace(/width="[^"]+" height="[^"]+"/,`width="${page.width}" height="${page.height}"`);
+   await pdf.svg(host.firstElementChild,{x:0,y:0,width:page.width,height:page.height});
   }
   download(pdf.output('blob'),name);toast(type==='all'?'PDF complet exporté : découpe en rouge et gravure en noir, à l’échelle 1:1.':'PDF vectoriel exporté à l’échelle 1:1.');
  }catch(e){toast('Le PDF n’a pas pu être préparé. Réessaie.');console.error(e);}finally{host.remove();button.disabled=!geometry;}
